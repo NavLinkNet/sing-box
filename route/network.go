@@ -142,7 +142,14 @@ func (r *NetworkManager) Start(stage adapter.StartStage) error {
 			err := r.networkMonitor.Start()
 			monitor.Finish()
 			if err != nil {
-				return err
+				// Non-fatal: no CAP_NET_ADMIN (Android subprocess). Disable
+				// interface monitoring; outbound-only use still works correctly.
+				r.logger.Warn("start network monitor (disabled): ", err)
+				r.networkMonitor = nil
+				if r.interfaceMonitor != nil {
+					r.interfaceMonitor.Close() //nolint:errcheck
+					r.interfaceMonitor = nil
+				}
 			}
 		}
 		if r.interfaceMonitor != nil {
